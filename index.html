@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency Fund Planner - The Rural SDE</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 30px 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 50px;
+            animation: fadeInDown 0.6s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 12px;
+            font-weight: 800;
+            text-shadow: 2px 4px 8px rgba(0,0,0,0.2);
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.95;
+            font-weight: 400;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+            animation: fadeInUp 0.6s ease-out 0.2s both;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 32px;
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.15),
+                0 0 1px rgba(0, 0, 0, 0.1);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.4s ease;
+        }
+
+        .card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 
+                0 30px 80px rgba(0, 0, 0, 0.2),
+                0 0 1px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .income-card .card-icon {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .expense-card .card-icon {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.3);
+        }
+
+        .savings-card .card-icon {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.3);
+        }
+
+        .card-title {
+            font-size: 0.85em;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .card-value {
+            font-size: 2.8em;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 8px;
+            line-height: 1.1;
+        }
+
+        .card-value input {
+            width: 100%;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 0.85em;
+            font-weight: 700;
+            color: inherit;
+            background: #f8fafc;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .card-value input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .card-value input:hover {
+            border-color: #a5b4fc;
+            background: white;
+        }
+
+        .card-subtitle {
+            font-size: 0.9em;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .income-card .card-value {
+            color: #10b981;
+        }
+
+        .expense-card .card-value {
+            color: #ef4444;
+        }
+
+        .savings-card .card-value {
+            color: #f59e0b;
+        }
+
+        .section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.15),
+                0 0 1px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            animation: fadeInUp 0.6s ease-out 0.4s both;
+        }
+
+        .section-title {
+            font-size: 2em;
+            color: #1e293b;
+            margin-bottom: 32px;
+            padding-bottom: 16px;
+            border-bottom: 3px solid transparent;
+            background: linear-gradient(white, white) padding-box,
+                        linear-gradient(90deg, #667eea, #764ba2) border-box;
+            border-bottom: 3px solid transparent;
+            border-image: linear-gradient(90deg, #667eea, #764ba2) 1;
+            font-weight: 700;
+        }
+
+        .fund-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .fund-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 36px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 
+                0 20px 40px rgba(102, 126, 234, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .fund-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            transition: all 0.5s ease;
+            opacity: 0;
+        }
+
+        .fund-card:hover::before {
+            opacity: 1;
+            top: -25%;
+            left: -25%;
+        }
+
+        .fund-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 
+                0 25px 50px rgba(102, 126, 234, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .fund-card h3 {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            opacity: 0.95;
+        }
+
+        .fund-card .amount {
+            font-size: 2.6em;
+            font-weight: 800;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .fund-card p {
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .rd-plans {
+            margin-top: 40px;
+        }
+
+        .plan-category {
+            margin-bottom: 40px;
+        }
+
+        .plan-category h3 {
+            font-size: 1.4em;
+            color: #667eea;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        .plan-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+        }
+
+        .plan-option {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            padding: 28px;
+            border-radius: 16px;
+            border-left: 5px solid #667eea;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .plan-option::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 40px;
+            height: 40px;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 0 0 0 100%;
+            transition: all 0.3s ease;
+        }
+
+        .plan-option:hover::after {
+            width: 80px;
+            height: 80px;
+        }
+
+        .plan-option:hover {
+            background: white;
+            transform: translateX(8px);
+            box-shadow: 
+                -4px 0 0 0 currentColor,
+                0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .plan-option.hard {
+            border-left-color: #ef4444;
+        }
+
+        .plan-option.hard:hover {
+            color: #ef4444;
+        }
+
+        .plan-option.medium {
+            border-left-color: #f59e0b;
+        }
+
+        .plan-option.medium:hover {
+            color: #f59e0b;
+        }
+
+        .plan-option.easy {
+            border-left-color: #10b981;
+        }
+
+        .plan-option.easy:hover {
+            color: #10b981;
+        }
+
+        .plan-option .duration {
+            font-size: 0.8em;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+
+        .plan-option .monthly {
+            font-size: 2em;
+            font-weight: 800;
+            color: #1e293b;
+        }
+
+        .plan-option .period {
+            font-size: 0.85em;
+            color: #94a3b8;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        .chart-container {
+            margin-top: 36px;
+            padding: 28px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 16px;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-container h3 {
+            margin-bottom: 20px;
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 320px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.7em;
+            font-weight: 700;
+            margin-left: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-hard {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            color: #dc2626;
+            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.2);
+        }
+
+        .badge-medium {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #d97706;
+            box-shadow: 0 2px 8px rgba(217, 119, 6, 0.2);
+        }
+
+        .badge-easy {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            color: #059669;
+            box-shadow: 0 2px 8px rgba(5, 150, 105, 0.2);
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border-left: 5px solid #3b82f6;
+            padding: 20px 24px;
+            border-radius: 12px;
+            margin-top: 24px;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+        }
+
+        .info-box p {
+            color: #1e40af;
+            line-height: 1.7;
+            font-weight: 500;
+        }
+
+        .info-box strong {
+            font-weight: 700;
+        }
+
+        .cta-section {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border-radius: 24px;
+            padding: 48px 40px;
+            margin-top: 30px;
+            box-shadow: 
+                0 20px 60px rgba(16, 185, 129, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.6s ease-out 0.6s both;
+        }
+
+        .cta-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .cta-section::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -10%;
+            width: 250px;
+            height: 250px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .cta-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .cta-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .cta-section h2 {
+            color: white;
+            font-size: 2.2em;
+            font-weight: 800;
+            margin-bottom: 16px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .cta-section p {
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 1.1em;
+            line-height: 1.7;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .cta-highlight {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 12px 24px;
+            border-radius: 12px;
+            margin: 16px 0 24px 0;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .cta-highlight strong {
+            font-size: 1.3em;
+            color: #fef3c7;
+            font-weight: 800;
+        }
+
+        .cta-features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin: 28px 0;
+            text-align: left;
+        }
+
+        .cta-feature {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 16px 20px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .cta-feature:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-3px);
+        }
+
+        .cta-feature strong {
+            display: block;
+            font-size: 1.1em;
+            margin-bottom: 4px;
+            color: #fef3c7;
+        }
+
+        .cta-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+            color: #059669;
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 1.2em;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 
+                0 10px 30px rgba(0, 0, 0, 0.2),
+                0 0 0 0 rgba(255, 255, 255, 0.5);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-top: 12px;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 
+                0 15px 40px rgba(0, 0, 0, 0.3),
+                0 0 0 8px rgba(255, 255, 255, 0.2);
+            color: #047857;
+        }
+
+        .cta-button:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+
+        .cta-arrow {
+            transition: transform 0.3s ease;
+        }
+
+        .cta-button:hover .cta-arrow {
+            transform: translateX(5px);
+        }
+
+        @media (max-width: 768px) {
+            .cta-section {
+                padding: 36px 24px;
+            }
+
+            .cta-section h2 {
+                font-size: 1.6em;
+            }
+
+            .cta-button {
+                padding: 16px 32px;
+                font-size: 1.1em;
+            }
+
+            .cta-features {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 15px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .header p {
+                font-size: 1em;
+            }
+            
+            .card-value {
+                font-size: 2.2em;
+            }
+            
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .section {
+                padding: 28px 20px;
+            }
+
+            .fund-card {
+                padding: 28px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Emergency Fund Planner</h1>
+            <p>The Rural SDE | Financial Planning Made Simple</p>
+        </div>
+
+        <div class="dashboard">
+            <div class="card income-card">
+                <div class="card-icon">💰</div>
+                <div class="card-title">Monthly Income</div>
+                <div class="card-value editable">
+                    ₹<input type="number" id="monthlyIncome" value="25000" min="0" step="100">
+                </div>
+                <div class="card-subtitle">Your total monthly earnings</div>
+            </div>
+
+            <div class="card expense-card">
+                <div class="card-icon">💳</div>
+                <div class="card-title">Monthly Expenses</div>
+                <div class="card-value editable">
+                    ₹<input type="number" id="monthlyExpense" value="18750" min="0" step="100">
+                </div>
+                <div class="card-subtitle">Your average monthly spending</div>
+            </div>
+
+            <div class="card savings-card">
+                <div class="card-icon">🎯</div>
+                <div class="card-title">Monthly Savings</div>
+                <div class="card-value" id="monthlySavings">₹6,250</div>
+                <div class="card-subtitle">Available for emergency fund</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">🎯 Emergency Fund Goals</h2>
+            
+            <div class="fund-options">
+                <div class="fund-card">
+                    <h3>6 MONTHS FUND</h3>
+                    <div class="amount" id="fund6Months">₹1,12,500</div>
+                    <p>Minimum Recommended</p>
+                </div>
+                <div class="fund-card">
+                    <h3>12 MONTHS FUND</h3>
+                    <div class="amount" id="fund12Months">₹2,25,000</div>
+                    <p>Ideal Safety Net</p>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <p><strong>💡 Pro Tip:</strong> An emergency fund covering 6-12 months of expenses provides financial security during unexpected situations like job loss, medical emergencies, or urgent repairs.</p>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">📊 Recurring Deposit (RD) Plans</h2>
+            
+            <div class="plan-category">
+                <h3>Minimum Fund <span id="minFundLabel">(₹1,12,500)</span> - RD Options</h3>
+                <div class="plan-options">
+                    <div class="plan-option hard">
+                        <div class="duration">1 Year Plan <span class="badge badge-hard">HARD</span></div>
+                        <div class="monthly" id="minRd1Year">₹9,375</div>
+                        <div class="period">per month for 12 months</div>
+                    </div>
+                    <div class="plan-option medium">
+                        <div class="duration">2 Years Plan <span class="badge badge-medium">MEDIUM</span></div>
+                        <div class="monthly" id="minRd2Year">₹4,688</div>
+                        <div class="period">per month for 24 months</div>
+                    </div>
+                    <div class="plan-option easy">
+                        <div class="duration">3 Years Plan <span class="badge badge-easy">EASY</span></div>
+                        <div class="monthly" id="minRd3Year">₹3,125</div>
+                        <div class="period">per month for 36 months</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="plan-category">
+                <h3>Recommended Fund <span id="recFundLabel">(₹2,25,000)</span> - RD Options</h3>
+                <div class="plan-options">
+                    <div class="plan-option hard">
+                        <div class="duration">1 Year Plan <span class="badge badge-hard">HARD</span></div>
+                        <div class="monthly" id="recRd1Year">₹18,750</div>
+                        <div class="period">per month for 12 months</div>
+                    </div>
+                    <div class="plan-option medium">
+                        <div class="duration">2 Years Plan <span class="badge badge-medium">MEDIUM</span></div>
+                        <div class="monthly" id="recRd2Year">₹9,375</div>
+                        <div class="period">per month for 24 months</div>
+                    </div>
+                    <div class="plan-option easy">
+                        <div class="duration">3 Years Plan <span class="badge badge-easy">EASY</span></div>
+                        <div class="monthly" id="recRd3Year">₹6,250</div>
+                        <div class="period">per month for 36 months</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3 style="margin-bottom: 15px; color: #333;">Monthly Investment Comparison</h3>
+                <div class="chart-wrapper">
+                    <canvas id="rdChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">📈 Your Financial Overview</h2>
+            <div class="chart-wrapper">
+                <canvas id="incomeExpenseChart"></canvas>
+            </div>
+        </div>
+
+        <div class="cta-section">
+            <div class="cta-content">
+                <div class="cta-badge">🎯 Special Offer</div>
+                <h2>Get the Best RD Rates with Stable Money</h2>
+                <p>I switched to Stable Money for my FDs and now I'm earning <strong>8.15% annually!</strong></p>
+                <p>Plus, up to ₹5L is insured by RBI's DICGC, which is pretty reassuring.</p>
+                
+                <div class="cta-highlight">
+                    <span>🎁</span>
+                    <strong>₹200 Reward</strong>
+                    <span>when you join and book your first FD</span>
+                </div>
+
+                <div class="cta-features">
+                    <div class="cta-feature">
+                        <strong>💰 8.15% Returns</strong>
+                        <span style="color: rgba(255,255,255,0.9);">Earn more on your savings</span>
+                    </div>
+                    <div class="cta-feature">
+                        <strong>🛡️ RBI Insured</strong>
+                        <span style="color: rgba(255,255,255,0.9);">Up to ₹5L DICGC coverage</span>
+                    </div>
+                    <div class="cta-feature">
+                        <strong>⚡ Easy Setup</strong>
+                        <span style="color: rgba(255,255,255,0.9);">Start in minutes</span>
+                    </div>
+                </div>
+
+                <a href="https://stablemoney.onelink.me/rkWL/pfx8816o" target="_blank" rel="noopener noreferrer" class="cta-button">
+                    Create RD Now
+                    <span class="cta-arrow">→</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables for charts
+        let rdChart;
+        let incomeExpenseChart;
+
+        // Format number as Indian currency
+        function formatCurrency(amount) {
+            return '₹' + Math.round(amount).toLocaleString('en-IN');
+        }
+
+        // Calculate and update all values
+        function updateAllValues() {
+            const income = parseFloat(document.getElementById('monthlyIncome').value) || 0;
+            const expense = parseFloat(document.getElementById('monthlyExpense').value) || 0;
+            
+            // Calculate savings
+            const savings = income - expense;
+            
+            // Update monthly savings
+            document.getElementById('monthlySavings').textContent = formatCurrency(savings);
+            
+            // Calculate emergency funds
+            const fund6Months = expense * 6;
+            const fund12Months = expense * 12;
+            
+            // Update fund goals
+            document.getElementById('fund6Months').textContent = formatCurrency(fund6Months);
+            document.getElementById('fund12Months').textContent = formatCurrency(fund12Months);
+            
+            // Update fund labels
+            document.getElementById('minFundLabel').textContent = '(' + formatCurrency(fund6Months) + ')';
+            document.getElementById('recFundLabel').textContent = '(' + formatCurrency(fund12Months) + ')';
+            
+            // Calculate RD plans for minimum fund
+            const minRd1Year = fund6Months / 12;
+            const minRd2Year = fund6Months / 24;
+            const minRd3Year = fund6Months / 36;
+            
+            document.getElementById('minRd1Year').textContent = formatCurrency(minRd1Year);
+            document.getElementById('minRd2Year').textContent = formatCurrency(minRd2Year);
+            document.getElementById('minRd3Year').textContent = formatCurrency(minRd3Year);
+            
+            // Calculate RD plans for recommended fund
+            const recRd1Year = fund12Months / 12;
+            const recRd2Year = fund12Months / 24;
+            const recRd3Year = fund12Months / 36;
+            
+            document.getElementById('recRd1Year').textContent = formatCurrency(recRd1Year);
+            document.getElementById('recRd2Year').textContent = formatCurrency(recRd2Year);
+            document.getElementById('recRd3Year').textContent = formatCurrency(recRd3Year);
+            
+            // Update charts
+            updateCharts(minRd1Year, minRd2Year, minRd3Year, recRd1Year, recRd2Year, recRd3Year, income, expense, savings, fund6Months, fund12Months);
+        }
+
+        // Update charts with new data
+        function updateCharts(minRd1, minRd2, minRd3, recRd1, recRd2, recRd3, income, expense, savings, fund6, fund12) {
+            // Update RD Chart
+            rdChart.data.datasets[0].data = [minRd1, minRd2, minRd3];
+            rdChart.data.datasets[0].label = 'Minimum Fund (' + formatCurrency(fund6) + ')';
+            rdChart.data.datasets[1].data = [recRd1, recRd2, recRd3];
+            rdChart.data.datasets[1].label = 'Recommended Fund (' + formatCurrency(fund12) + ')';
+            rdChart.update();
+            
+            // Update Income/Expense Chart
+            if (savings > 0) {
+                incomeExpenseChart.data.labels = ['Monthly Expenses (' + formatCurrency(expense) + ')', 'Monthly Savings (' + formatCurrency(savings) + ')'];
+                incomeExpenseChart.data.datasets[0].data = [expense, savings];
+            } else {
+                incomeExpenseChart.data.labels = ['Monthly Expenses (' + formatCurrency(expense) + ')', 'Deficit (' + formatCurrency(Math.abs(savings)) + ')'];
+                incomeExpenseChart.data.datasets[0].data = [expense, Math.abs(savings)];
+                incomeExpenseChart.data.datasets[0].backgroundColor = ['rgba(239, 68, 68, 0.8)', 'rgba(245, 158, 11, 0.8)'];
+                incomeExpenseChart.data.datasets[0].borderColor = ['rgba(239, 68, 68, 1)', 'rgba(245, 158, 11, 1)'];
+            }
+            incomeExpenseChart.options.plugins.title.text = 'Monthly Income Breakdown (' + formatCurrency(income) + ')';
+            incomeExpenseChart.update();
+        }
+
+        // Initialize charts
+        function initCharts() {
+            // RD Plans Comparison Chart
+            const rdCtx = document.getElementById('rdChart').getContext('2d');
+            rdChart = new Chart(rdCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['1 Year', '2 Years', '3 Years'],
+                    datasets: [{
+                        label: 'Minimum Fund (₹1,12,500)',
+                        data: [9375, 4687.5, 3125],
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2
+                    }, {
+                        label: 'Recommended Fund (₹2,25,000)',
+                        data: [18750, 9375, 6250],
+                        backgroundColor: 'rgba(118, 75, 162, 0.8)',
+                        borderColor: 'rgba(118, 75, 162, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ₹' + context.parsed.y.toLocaleString('en-IN');
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value.toLocaleString('en-IN');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Income vs Expense Chart
+            const incomeCtx = document.getElementById('incomeExpenseChart').getContext('2d');
+            incomeExpenseChart = new Chart(incomeCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Monthly Expenses (₹18,750)', 'Monthly Savings (₹6,250)'],
+                    datasets: [{
+                        data: [18750, 6250],
+                        backgroundColor: [
+                            'rgba(239, 68, 68, 0.8)',
+                            'rgba(16, 185, 129, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(239, 68, 68, 1)',
+                            'rgba(16, 185, 129, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        },
+                        title: {
+                            display: true,
+                            text: 'Monthly Income Breakdown (₹25,000)',
+                            font: {
+                                size: 16
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const income = parseFloat(document.getElementById('monthlyIncome').value) || 25000;
+                                    const percentage = ((context.parsed / income) * 100).toFixed(1);
+                                    return context.label + ' (' + percentage + '%)';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Event listeners for input changes
+        document.addEventListener('DOMContentLoaded', function() {
+            initCharts();
+            
+            document.getElementById('monthlyIncome').addEventListener('input', updateAllValues);
+            document.getElementById('monthlyExpense').addEventListener('input', updateAllValues);
+        });
+    </script>
+</body>
+</html>
